@@ -1,0 +1,8 @@
+# Only for running a private copy on this computer ("Try the sweep on this Mac.command").
+# The live site does not use this file.
+name = "noluckyet-local"
+compatibility_date = "2025-06-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "noluckyet"
+database_id = "00000000-0000-4000-8000-000000000000"

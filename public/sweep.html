@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start sweeping — No Luck Yet</title>
+<meta name="description" content="Sweep Bitcoin Puzzle #71 on your own graphics card, right in your browser. Free, no sign-up, stop at any time.">
+<link rel="manifest" href="sweep.webmanifest">
+<link rel="canonical" href="https://noluckyet.com/sweep">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="No Luck Yet">
+<meta property="og:title" content="Start sweeping Bitcoin Puzzle #71 — No Luck Yet">
+<meta property="og:description" content="Sweep Bitcoin Puzzle #71 on your own graphics card, right in your browser. Free, no sign-up, stop at any time.">
+<meta property="og:url" content="https://noluckyet.com/sweep">
+<meta property="og:image" content="https://noluckyet.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Start sweeping Bitcoin Puzzle #71 — No Luck Yet">
+<meta name="twitter:description" content="Sweep Bitcoin Puzzle #71 on your own graphics card, right in your browser. Free, no sign-up, stop at any time.">
+<meta name="twitter:image" content="https://noluckyet.com/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1b3cf5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=4e405922">
+<style>
+  .big{font-size:46px;line-height:1;color:var(--blue)}
+  .track{height:10px;background:var(--rule)}
+  .track i{display:block;height:100%;width:0;background:var(--orange)}
+  .keybox{font-family:'IBM Plex Mono',monospace;font-size:15px;overflow-wrap:anywhere;background:#fff;border:3px solid var(--ink);padding:10px 12px}
+  .copy{font:inherit;font-weight:600;font-size:15px;min-height:40px;padding:0 14px;border:3px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+  .warn{border-left:6px solid var(--deep-orange);padding:2px 0 2px 14px}
+  #board td,#board th{padding:11px 14px 11px 0}
+  .testing{background:var(--ink);color:#fff;padding:8px var(--pad);font-weight:600}
+  .maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:28px 40px;margin-top:26px}
+  .maps figure{margin:0}
+  .maps canvas{display:block;width:100%;aspect-ratio:1;border-top:5px solid var(--blue);padding-top:12px;box-sizing:content-box}
+  .maps figcaption{margin-top:12px;font-size:15px;line-height:1.45;text-wrap:pretty}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <a href="index.html" class="anton mark">No Luck Yet</a>
+  <nav aria-label="Main">
+    <a href="index.html">About the sweep</a>
+    <a href="register.html">The register</a>
+  </nav>
+</header>
+
+<section id="top" style="padding:36px var(--pad) 0">
+  <h1 class="anton hero">Start<br>sweeping <span class="stamp">N<sup>o</sup> 71</span></h1>
+
+  <div class="hero-row">
+    <p>Your graphics card takes a piece of puzzle 71's range that nobody has had, checks every key in it, and hands it back with proof. Each piece is about 69 billion keys. When it comes back empty, as it almost certainly will, it goes on the public register so nobody ever checks it again.</p>
+
+    <div class="panel" id="panel" aria-live="polite">
+
+      <!-- no graphics card access -->
+      <div class="stack hide" id="v-unsupported">
+        <div style="font-weight:600;font-size:19px">This browser can't lend us the graphics card.</div>
+        <p style="margin:0">The sweep needs a browser feature called WebGPU. Recent Chrome and Edge have it on Mac and Windows; other browsers are catching up. Nothing has been started and nothing has been sent.</p>
+      </div>
+
+      <!-- ready to start -->
+      <form class="stack hide" id="v-idle" novalidate>
+        <div>
+          <label for="addr">Where your 6.1 bitcoin would go</label>
+          <input id="addr" class="f mono" type="text" autocomplete="off" spellcheck="false" placeholder="bc1q…" style="font-size:16px">
+          <div class="err hide" id="addr-err" role="alert"></div>
+          <div class="note" style="margin-top:6px">It stays on this computer. Only your own machine ever uses it.</div>
+        </div>
+        <div>
+          <label for="nick">Name on the register, if you want one</label>
+          <input id="nick" class="f" type="text" maxlength="24" autocomplete="off" placeholder="Anonymous">
+        </div>
+        <button type="submit" class="btn">Start sweeping</button>
+        <div class="note">No account, no fee, nothing to buy. Your graphics card does the work while this page is open. Installed as an app, it sweeps in its own window with no browser open.</div>
+      </form>
+
+      <!-- working -->
+      <div class="stack hide" id="v-running">
+        <div style="display:flex;align-items:center;gap:9px;font-weight:600;font-size:19px"><span class="dot-live"></span><span id="r-status">Starting</span></div>
+        <div><div class="anton big" id="r-keys">0</div><div id="r-rate">keys ruled out on this visit</div></div>
+        <div>
+          <div class="track" aria-hidden="true"><i id="r-bar"></i></div>
+          <div class="note" style="margin-top:6px" id="r-piece">&nbsp;</div>
+        </div>
+        <button type="button" class="btn" id="b-stop">Stop now</button>
+        <div>
+          <div style="font-weight:600;margin-bottom:7px" id="speed-label">How hard it works your machine</div>
+          <div class="speeds" role="group" aria-labelledby="speed-label">
+            <button type="button" data-speed="0">Light</button>
+            <button type="button" data-speed="1">Normal</button>
+            <button type="button" data-speed="2">Full</button>
+          </div>
+          <div class="note" style="margin-top:7px" id="speed-note"></div>
+        </div>
+        <div class="note" id="r-count">No pieces handed in yet on this visit.</div>
+      </div>
+
+      <!-- stopped -->
+      <div class="stack hide" id="v-paused">
+        <div style="font-weight:600;font-size:19px">Stopped. Your card is your own again.</div>
+        <p style="margin:0">Nothing is running. We are holding this piece for you for an hour, then it goes back in the pile for somebody else. It counts on the register once it is finished.</p>
+        <div><span style="font-weight:600" id="p-keys">0</span> keys ruled out on this visit.</div>
+        <button type="button" class="btn" id="b-resume">Start again</button>
+        <button type="button" class="btn-ghost" id="b-giveback">Give the piece back</button>
+      </div>
+
+      <!-- something went wrong -->
+      <div class="stack hide" id="v-error">
+        <div style="font-weight:600;font-size:19px">Stopped, because something went wrong.</div>
+        <p style="margin:0" id="e-msg"></p>
+        <p style="margin:0">Nothing was counted that shouldn't have been, and any piece you held has been given back.</p>
+        <button type="button" class="btn" id="b-retry">Try again</button>
+      </div>
+
+      <!-- the key -->
+      <div class="stack hide" id="v-found">
+        <div class="anton stamp" style="font-size:34px;padding:4px 12px;align-self:flex-start">Found it</div>
+        <p style="margin:0;font-weight:600">Your machine found the key to puzzle 71. It is saved on this computer and has not been sent anywhere.</p>
+        <div><label>The key</label><div class="keybox" id="f-hex"></div><button type="button" class="copy" data-copy="f-hex" style="margin-top:8px">Copy</button></div>
+        <div><label>The same key, in the form wallets use</label><div class="keybox" id="f-wif"></div><button type="button" class="copy" data-copy="f-wif" style="margin-top:8px">Copy</button></div>
+        <p class="warn" style="margin:0"><strong>Write the key on paper now.</strong> Do not put it into any wallet or website, and do not send from that address any other way. The moment it is sent in the ordinary way, its public key shows, and computers can work out this key in under a minute and race you for the bitcoin. This page sends it the safe way, below.</p>
+
+        <div style="border-top:5px solid var(--blue);padding-top:14px">
+          <div style="font-weight:600;font-size:19px" id="pay-step">Getting the payout ready</div>
+          <div class="note" id="pay-detail" style="margin-top:6px"></div>
+        </div>
+        <div class="hide" id="pay-split">
+          <table><tbody id="pay-rows"></tbody></table>
+        </div>
+        <div class="hide" id="pay-tx">
+          <label>The signed payout, saved on this computer</label>
+          <div class="keybox" id="f-tx" style="max-height:120px;overflow:auto;font-size:12px"></div>
+          <button type="button" class="copy" data-copy="f-tx" style="margin-top:8px">Copy</button>
+        </div>
+        <div class="hide warn" id="pay-manual">
+          <p style="margin:0 0 8px"><strong>Our relay could not be reached, so send it yourself, the same private way:</strong></p>
+          <ol style="margin:0;padding-left:22px">
+            <li>Press Copy under the signed payout above.</li>
+            <li>Go to <a href="https://slipstream.mara.com" target="_blank" rel="noopener">slipstream.mara.com</a>, MARA's own private submission page.</li>
+            <li>Paste it into the box and press Activate Slipstream.</li>
+          </ol>
+          <p style="margin:8px 0 0">Nowhere else. Not a wallet, not a block explorer's broadcast page: those make it public.</p>
+          <p class="note" style="margin:8px 0 0" id="pay-why"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="map" style="padding-top:56px;padding-bottom:0" aria-labelledby="map-h">
+  <h2 class="anton big" id="map-h" style="font-size:clamp(30px,3.6vw,46px)">Where you are in the haystack</h2>
+  <p style="margin:10px 0 0;max-width:680px;text-wrap:pretty">Three zooms of the same range, from the whole thing down to the piece your graphics card is on. Each panel is the square outlined in the one before it.</p>
+  <div class="maps">
+    <figure>
+      <canvas data-map="range" aria-hidden="true"></canvas>
+      <figcaption><strong>The whole range.</strong> Each dot is a region of 16,384 blocks. Orange: someone has cleared at least one block in it. <span data-map="rangeNote"></span></figcaption>
+    </figure>
+    <figure>
+      <canvas data-map="region" aria-hidden="true"></canvas>
+      <figcaption><strong>Your region.</strong> One square per block, 17.6 trillion keys each. Grey: cleared on p71.site. Blue: cleared here. <span data-map="regionNote"></span></figcaption>
+    </figure>
+    <figure>
+      <canvas data-map="stretch" aria-hidden="true"></canvas>
+      <figcaption><strong data-map="stretchTitle">Your block</strong>. One square per piece, 68.7 billion keys each. Blue: swept. Outlined: someone else is on it now. Orange: yours. <span data-map="stretchNote"></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" style="padding-top:56px">
+  <div class="cols-2">
+    <div>
+      <h2 class="anton big" style="font-size:clamp(30px,3.6vw,46px)">Everyone here</h2>
+      <div id="everyone" class="stack" style="margin-top:14px;gap:10px"><p style="margin:0">Asking the coordinator…</p></div>
+    </div>
+    <div>
+      <h2 class="anton big" style="font-size:clamp(30px,3.6vw,46px)">Keep it running</h2>
+      <div class="stack" style="margin-top:14px;gap:12px">
+        <p style="margin:0">Installed as an app, No Luck Yet sweeps in its own window, so you can close the browser. That window, or this page, has to stay open, and the computer has to stay awake: when it sleeps, the sweep pauses, and it picks up again when it wakes.</p>
+        <button type="button" class="btn-sm hide" id="b-install" style="align-self:flex-start">Install as an app</button>
+        <p class="note" style="margin:0" id="install-help">In Chrome, open the menu (the three dots at the top right), then Cast, save and share, then Install page as app. If it says Open in No Luck Yet instead, it is already installed. In Safari on a Mac, choose File, then Add to Dock.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="lib/sweep-core.js?v=8d02be62"></script>
+<script src="lib/address.js?v=e5b279ec"></script>
+<script src="lib/range-map.js?v=69e65a3a"></script>
+<script src="lib/payout.js?v=545913d8"></script>
+<script src="lib/payout-flow.js?v=aab844a3"></script>
+<script src="sweep.js?v=0eae7322"></script>
+</body>
+</html>

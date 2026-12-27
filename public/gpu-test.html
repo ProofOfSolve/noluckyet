@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the graphics card agree? — No Luck Yet</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=4e405922">
+<style>
+  .res{border-bottom:1px solid var(--rule);padding:12px 0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+  .res .tick{font-weight:600;min-width:96px}
+  .pass{color:var(--blue)}
+  .fail{color:#b00020}
+  .info{color:var(--ink)}
+  .res code{font-family:'IBM Plex Mono',monospace;font-size:14px;overflow-wrap:anywhere}
+  #verdict{margin:22px 0 0;padding:14px 18px;font-size:20px;font-weight:600;border:2px solid var(--ink);display:none}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <a href="index.html" class="anton mark">No Luck Yet</a>
+  <nav aria-label="Main"><a href="index.html">The sweep</a><a href="register.html">The register</a></nav>
+</header>
+
+<section style="padding:36px var(--pad) 0">
+  <h1 class="anton" style="margin:0;font-size:clamp(40px,6vw,76px);line-height:.9;color:var(--blue)">Does the graphics card agree?</h1>
+  <p style="max-width:720px;font-size:19px;text-wrap:pretty">This page is for us, not for visitors. It runs the sweeping code on this machine's graphics card and checks every answer against the plain code on the maths page, which already matches puzzles that were solved years ago. It takes a few seconds. If any line says <strong>failed</strong>, the graphics card code is not allowed near the site.</p>
+  <div id="verdict"></div>
+</section>
+
+<main class="band" style="padding-top:20px">
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:0 0 6px">The graphics card</h2>
+  <div id="card"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">The two fingerprints</h2>
+  <p style="margin:0 0 6px;max-width:720px">An address is a public key put through two hash functions, SHA-256 then RIPEMD-160. Here they are on their own, against answers worked out in advance by the reference library.</p>
+  <div id="hashes"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">The arithmetic underneath</h2>
+  <p style="margin:0 0 6px;max-width:720px">Multiplying, adding, subtracting and dividing 256-bit numbers, including the awkward values right next to the edges where mistakes hide.</p>
+  <div id="field"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Keys into addresses</h2>
+  <div id="keys"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Sweeping, and finding a hidden key</h2>
+  <p style="margin:0 0 6px;max-width:720px">The real sweep works through keys in order, one step at a time. We hide a key we know inside puzzle 71's range and check the card stops on exactly that one.</p>
+  <div id="walk"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">The engine</h2>
+  <p style="margin:0 0 6px;max-width:720px">The part the site will actually run. Each thread keeps its place on the graphics card between short bursts of work, reaches the next batch of keys by adding from a table worked out in advance, and does all of a batch's divisions as one. Every batch size is checked key by key across bursts, with hidden keys at the edges of a batch, the hand-over between bursts and the very last key.</p>
+  <div id="engine"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Stop, resume and the speed setting</h2>
+  <p style="margin:0 0 6px;max-width:720px">Stop has to take effect straight away and resume has to carry on from the exact key where it stopped, without skipping or repeating any. The speed setting has to leave the graphics card free for the rest of the computer.</p>
+  <div id="control"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">How fast, honestly</h2>
+  <div id="speed"></div>
+  <p style="margin:14px 0 0;max-width:760px;text-wrap:pretty">Timed the way the site will run: the engine set up once, then left sweeping in short bursts for a few seconds. The graphics card works flat out for about half a minute during this test.</p>
+</main>
+
+<script src="lib/sweep-core.js?v=8d02be62"></script>
+<script src="lib/gpu-shader.js?v=c530d3bd"></script>
+<script src="lib/engine.js?v=6a952b92"></script>
+<script>
+(async function () {
+  var S = window.Sweep;
+  var failures = 0;
+  function line(host, ok, label, detail) {
+    if (ok === false) failures++;
+    var d = document.createElement('div'); d.className = 'res';
+    var tick = ok === null ? '<span class="tick info">·</span>' :
+      '<span class="tick ' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'passed' : 'FAILED') + '</span>';
+    d.innerHTML = tick + '<span>' + label + '</span>' + (detail ? '<code>' + detail + '</code>' : '');
+    document.getElementById(host).appendChild(d);
+  }
+  function verdict() {
+    var v = document.getElementById('verdict'); v.style.display = 'block';
+    v.textContent = failures ? failures + ' check(s) FAILED. The graphics card code is not ready.' :
+      'Every check passed. The graphics card and the reference code agree on every key tried.';
+    v.style.background = failures ? '#ffe3e3' : 'var(--orange)';
+  }
+  function finish() { verdict(); try { device.destroy(); } catch (e) {} }
+
+  // ---- the card ----
+  if (!navigator.gpu) { line('card', false, 'this browser has no WebGPU, so it cannot use the graphics card', ''); verdict(); return; }
+  var adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+  if (!adapter) { line('card', false, 'the browser would not hand over the graphics card', ''); verdict(); return; }
+  var ai = adapter.info || {};
+  line('card', null, 'found', [ai.vendor, ai.architecture, ai.description].filter(Boolean).join(' · ') || 'a WebGPU device');
+  var device = await adapter.requestDevice();
+  var gpuErrors = [];
+  device.onuncapturederror = function (ev) { gpuErrors.push(ev.error && ev.error.message || String(ev)); };
+  device.lost.then(function (i) { if (i.reason !== 'destroyed') { line('card', false, 'lost contact with the graphics card', i.message); verdict(); } });
+  var module = device.createShaderModule({ code: window.GPU_SHADER });
+  var info = await module.getCompilationInfo();
+  var errs = info.messages.filter(function (m) { return m.type === 'error'; });
+  line('card', errs.length === 0, 'the code is valid WebGPU', errs.length ? 'line ' + errs[0].lineNum + ': ' + errs[0].message : '');
+  if (errs.length) { verdict(); return; }
+
+  var bgl = device.createBindGroupLayout({ entries: [0, 1, 2, 3, 4].map(function (b) {
+    return { binding: b, visibility: GPUShaderStage.COMPUTE, buffer: { type: (b < 2 || b === 4) ? 'read-only-storage' : 'storage' } }; }) });
+  var TABLE = new Uint32Array(window.GPU_G_TABLE);
+  var tableBuf = device.createBuffer({ size: TABLE.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(tableBuf, 0, TABLE);
+  var layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+
+  // Set up each job on its own, smallest first, so a refusal says which part the card objects to.
+  // Each asks for 64 side by side first and drops to smaller groups if the card says no.
+  async function build(entry) {
+    var refusals = [];
+    for (var wg of [64, 32, 16, 8, 4, 2, 1]) {
+      try {
+        var pipe = await device.createComputePipelineAsync({ layout: layout, compute: { module: module, entryPoint: entry, constants: { WG: wg } } });
+        return { pipe: pipe, wg: wg, refusals: refusals };
+      } catch (e) {
+        var msg = String(e && e.message || e).split(' - While')[0];
+        refusals.push(wg + ' at a time: ' + msg);
+        if (/XPC|interrupted|timed out|time out/i.test(msg)) break;   // a compiler crash will not be cured by smaller groups
+      }
+    }
+    return { pipe: null, refusals: refusals };
+  }
+  var JOBS = [['hello', 'a trivial job, to show it will run anything'], ['hashtest', 'the two hash functions'],
+              ['fieldtest', 'the 256-bit arithmetic'], ['sweep', 'the whole sweep, first version']];
+  var P_ = {};
+  for (var jb of JOBS) {
+    var t0 = performance.now();
+    var b = await build(jb[0]);
+    P_[jb[0]] = b;
+    var secs = ((performance.now() - t0) / 1000).toFixed(1) + 's';
+    line('card', !!b.pipe, 'the card accepted ' + jb[1],
+         b.pipe ? b.wg + ' side by side, set up in ' + secs + (b.refusals.length ? ' (refused first: ' + b.refusals.join(' | ') + ')' : '')
+                : b.refusals.join(' | '));
+  }
+
+  async function run(job, params, starts, outWords, nthreads) {
+    var j = P_[job];
+    function mk(arr, usage) { var b = device.createBuffer({ size: Math.max(16, arr.byteLength), usage: usage | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(b, 0, arr); return b; }
+    var pB = mk(new Uint32Array(params), GPUBufferUsage.STORAGE);
+    var sB = mk(new Uint32Array(starts), GPUBufferUsage.STORAGE);
+    var oSize = Math.max(16, outWords * 4);
+    var oB = device.createBuffer({ size: oSize, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    var fB = mk(new Uint32Array(4), GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
+    var rO = device.createBuffer({ size: oSize, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    var rF = device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    var bg = device.createBindGroup({ layout: bgl, entries: [pB, sB, oB, fB, tableBuf].map(function (buffer, binding) { return { binding: binding, resource: { buffer: buffer } }; }) });
+    var enc = device.createCommandEncoder(); var pass = enc.beginComputePass();
+    pass.setPipeline(j.pipe); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(Math.ceil(nthreads / j.wg)); pass.end();
+    enc.copyBufferToBuffer(oB, 0, rO, 0, oSize); enc.copyBufferToBuffer(fB, 0, rF, 0, 16);
+    device.pushErrorScope('out-of-memory'); device.pushErrorScope('internal'); device.pushErrorScope('validation');
+    var t0 = performance.now();
+    device.queue.submit([enc.finish()]);
+    await rO.mapAsync(GPUMapMode.READ); await rF.mapAsync(GPUMapMode.READ);
+    var secs = (performance.now() - t0) / 1000;
+    for (var q = 0; q < 3; q++) { var er = await device.popErrorScope(); if (er) gpuErrors.push(er.message); }
+    var res = { out: new Uint32Array(rO.getMappedRange().slice(0)), found: new Uint32Array(rF.getMappedRange().slice(0)), secs: secs };
+    res.ran = res.found[3];
+    [pB, sB, oB, fB, rO, rF].forEach(function (b) { b.destroy(); });
+    return res;
+  }
+
+  var P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
+  function toLimbs(v) { var a = []; for (var i = 0; i < 8; i++) a.push(Number((v >> BigInt(32 * i)) & 0xffffffffn)); return a; }
+  function fromLimbs(arr, o) { var v = 0n; for (var i = 7; i >= 0; i--) v = (v << 32n) | BigInt(arr[o + i]); return v; }
+  function mod(a) { return ((a % P) + P) % P; }
+  function modpow(b, e) { var r = 1n; b = mod(b); while (e > 0n) { if (e & 1n) r = r * b % P; b = b * b % P; e >>= 1n; } return r; }
+  function rnd(bits) { var bytes = new Uint8Array(Math.ceil(bits / 8)); crypto.getRandomValues(bytes); var v = 0n; bytes.forEach(function (x) { v = (v << 8n) | BigInt(x); }); return v & ((1n << BigInt(bits)) - 1n); }
+  function wordsHexLE(out, o, n) { return S.hex(new Uint8Array(new Uint32Array(out.slice(o, o + n)).buffer)); }
+  function wordsHexBE(out, o, n) { var h = ''; for (var i = 0; i < n; i++) h += out[o + i].toString(16).padStart(8, '0'); return h; }
+  // Every thread adds up the work it really did. If that total is short, the card skipped work,
+  // and nothing else from that run can be believed, including a reassuring "found nothing".
+  function didWork(host, res, expected, what) {
+    var ok = res.ran === expected;
+    line(host, ok, 'the card really did the work it was given (' + what + ')',
+         res.ran.toLocaleString('en-US') + ' of ' + expected.toLocaleString('en-US') +
+         (gpuErrors.length ? ' — card said: ' + gpuErrors.slice(-2).join(' | ') : ''));
+    return ok;
+  }
+  function skipped(host, why) { line(host, false, 'not run, because ' + why, ''); }
+
+  try {
+    // ---- hello ----
+    if (P_.hello.pipe) { var hr = await run('hello', [0, 0, 1000, 0, 0, 0, 0, 0, 0], [0], 4, 1000); didWork('card', hr, 1000, 'trivial job'); }
+
+    // ---- hashes ----
+    if (P_.hashtest.pipe) {
+      var V = window.GPU_HASH_VECTORS, hs = [];
+      V.forEach(function (v) { hs.push.apply(hs, toLimbs(BigInt('0x' + v.x))); hs.push(v.prefix); });
+      var hres = await run('hashtest', [0, 0, V.length, 0, 0, 0, 0, 0, 0], hs, V.length * 13, V.length);
+      didWork('hashes', hres, V.length, 'hashing');
+      var hbad = 0;
+      V.forEach(function (v, i) { if (wordsHexBE(hres.out, i * 13, 8) !== v.sha || wordsHexLE(hres.out, i * 13 + 8, 5) !== v.h160) hbad++; });
+      line('hashes', hbad === 0, V.length + ' inputs, including all zeros and all ones', hbad ? hbad + ' wrong' : 'all correct');
+    } else skipped('hashes', 'the card would not set this job up');
+
+    // ---- field ----
+    if (P_.fieldtest.pipe) {
+      var edge = [0n, 1n, 2n, 977n, 0x1000003d1n, (1n << 32n) - 1n, 1n << 255n, P - 1n, P - 2n, (P - 1n) / 2n];
+      var pairs = [];
+      edge.forEach(function (a) { edge.forEach(function (b) { pairs.push([a, b]); }); });
+      while (pairs.length < 512) pairs.push([rnd(256) % P, rnd(256) % P]);
+      var st = []; pairs.forEach(function (p) { st.push.apply(st, toLimbs(p[0])); st.push.apply(st, toLimbs(p[1])); });
+      var fr = await run('fieldtest', [0, 0, pairs.length, 0, 0, 0, 0, 0, 0], st, pairs.length * 32, pairs.length);
+      didWork('field', fr, pairs.length, 'arithmetic');
+      var fbad = 0;
+      pairs.forEach(function (p, i) {
+        var a = p[0], b = p[1], o = i * 32;
+        if (fromLimbs(fr.out, o) !== a * b % P) fbad++;
+        if (fromLimbs(fr.out, o + 8) !== mod(a + b)) fbad++;
+        if (fromLimbs(fr.out, o + 16) !== mod(a - b)) fbad++;
+        if (fromLimbs(fr.out, o + 24) !== (a === 0n ? 0n : modpow(a, P - 2n))) fbad++;
+      });
+      line('field', fbad === 0, (pairs.length * 4).toLocaleString('en-US') + ' results, ' + (edge.length * edge.length) + ' of the pairs chosen at the edges', fbad ? fbad + ' wrong' : 'all correct');
+    } else skipped('field', 'the card would not set this job up');
+
+    if (!P_.sweep.pipe) { skipped('keys', 'the card would not set up the first version of the sweep'); skipped('walk', 'the card would not set up the first version of the sweep'); }
+    else {
+    // ---- keys ----
+    var KNOWN = [[1n, '1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH'], [3n, '1CUNEBjYrCn2y1SdiUMohaKUi4wpP326Lb'],
+                 [7n, '19ZewH8Kk1PDbSNdJ97FP4EiCjTRaZMZQA'], [8n, '1EhqbyUMvvs7BfL8goY6qcPbD6YKfPqb7e'],
+                 [21n, '1E6NuFjCi27W5zoXg8TRdcSRq84zJeBW3k']];
+    var keys = KNOWN.map(function (k) { return k[0]; });
+    keys.push(S.RANGE_START, S.RANGE_END, S.RANGE_START + 1n);
+    while (keys.length < 512) keys.push(S.RANGE_START + rnd(70));
+    var ks = []; keys.forEach(function (k) { ks.push.apply(ks, toLimbs(k)); });
+    var kr = await run('sweep', [1, 1, keys.length, 0, 0, 0, 0, 0, 0], ks, keys.length * 22, keys.length);
+    didWork('keys', kr, keys.length, 'keys into addresses');
+    KNOWN.forEach(function (k, i) {
+      line('keys', wordsHexLE(kr.out, i * 22 + 17, 5) === S.hex(S.addressToHash160(k[1])), 'key ' + k[0] + ' gives the real address of a solved puzzle', k[1]);
+    });
+    var kbad = 0;
+    for (var i = KNOWN.length; i < keys.length; i++) if (wordsHexLE(kr.out, i * 22 + 17, 5) !== S.hex(S.keyToHash160(keys[i]))) kbad++;
+    line('keys', kbad === 0, (keys.length - KNOWN.length) + ' keys inside puzzle 71\'s range, including its first and last, checked one by one against the reference', kbad ? kbad + ' disagree' : 'all agree');
+
+    // ---- walk ----
+    var threads = 64, count = 32, base = S.RANGE_START + rnd(69), wk = [];
+    for (var t = 0; t < threads; t++) wk.push.apply(wk, toLimbs(base + BigInt(t * count)));
+    var planted = 1234;
+    var tgt = S.keyToHash160(base + BigInt(planted));
+    var tw = Array.from(new Uint32Array(tgt.slice().buffer, 0, 5));
+    var wr = await run('sweep', [count, 1, threads, 0].concat(tw), wk, threads * count * 22, threads);
+    didWork('walk', wr, threads * count, 'sweep');
+    var wbad = 0;
+    for (var n = 0; n < threads * count; n++) if (wordsHexLE(wr.out, n * 22 + 17, 5) !== S.hex(S.keyToHash160(base + BigInt(n)))) wbad++;
+    line('walk', wbad === 0, (threads * count).toLocaleString('en-US') + ' keys in a row, every one checked against the reference', wbad ? wbad + ' disagree' : 'all agree');
+    var at = wr.found[1] * count + wr.found[2];
+    line('walk', wr.found[0] === 1 && at === planted, 'the hidden key was found exactly where we put it', wr.found[0] ? 'key number ' + at + ' of ' + threads * count : 'not found');
+    var nr = await run('sweep', [count, 0, threads, 0, 1, 2, 3, 4, 5], wk, 4, threads);
+    var nrWorked = nr.ran === threads * count;
+    line('walk', nr.found[0] === 0 && nrWorked, 'with no hidden key, it searched everything and reported nothing',
+         !nrWorked ? 'it did not search — only ' + nr.ran + ' of ' + threads * count + ' keys done' : nr.found[0] ? 'false alarm' : 'silent, as it should be');
+    }
+
+    // ---- the engine, for every batch size ----
+    var passed = [];
+    for (var B of window.GPU_BATCHES) {
+      var eThreads = 16, kpt = 4 * B, eBad = 0, eTotal = 0, eErr = '', eng;
+      var spots = [[0, 0], [0, 1], [0, B - 1], [0, B], [0, 2 * B - 1], [3, 2 * B], [3, 2 * B + 1], [5, kpt - 1], [eThreads - 1, kpt - 1]], spotBad = [];
+      var oc = '', got = null, lastKey = -1n, confirmOk = false;
+      try {
+        for (var startKey of [S.RANGE_START, S.RANGE_END + 1n - BigInt(eThreads * kpt)]) {
+          eng = await NoLuckEngine.create({ batch: B, threads: eThreads, device: device, module: module, recordWords: eThreads * 2 * B * 22 });
+          await eng.load(startKey, kpt); eng.setTarget(new Uint8Array(20));
+          for (var bb = 0; bb < 2; bb++) {
+            var er1 = await eng.burst(2 * B, true);
+            if (er1.error) { eErr = er1.error; break; }
+            for (var t3 = 0; t3 < eThreads; t3++) for (var j3 = 0; j3 < 2 * B; j3++) {
+              var key3 = startKey + BigInt(t3 * kpt + bb * 2 * B + j3);
+              eTotal++; if (wordsHexLE(er1.out, (t3 * 2 * B + j3) * 22 + 17, 5) !== S.hex(S.keyToHash160(key3))) eBad++;
+            }
+          }
+          if (!eErr && await eng.storedKey(eThreads - 1) !== startKey + BigInt((eThreads - 1) * kpt + 4 * B)) eErr = 'a thread is not where it should be after two bursts';
+          eng.destroy();
+          if (eErr) break;
+        }
+        var base3 = S.RANGE_START + rnd(69);
+        eng = await NoLuckEngine.create({ batch: B, threads: eThreads, device: device, module: module });
+        for (var sp of spots) {
+          var want = base3 + BigInt(sp[0] * kpt + sp[1]);
+          await eng.load(base3, kpt); eng.setTarget(S.keyToHash160(want));
+          var hit = null;
+          for (var b4 = 0; b4 < 4 && !hit; b4++) { var r4 = await eng.burst(B, false); if (r4.error) eErr = r4.error; if (r4.hit) hit = r4; }
+          if (!hit || hit.key !== want || !hit.confirmed) spotBad.push(sp[0] + ':' + sp[1]);
+        }
+        lastKey = base3 + BigInt(eThreads * kpt - 1);
+        await eng.load(base3, kpt); eng.setTarget(S.keyToHash160(lastKey));
+        oc = await eng.run({ onFound: function (k) { got = k; }, onError: function (m) { eErr = m; } });
+        confirmOk = eng.confirm(lastKey) && !eng.confirm(lastKey - 1n);
+        eng.destroy();
+      } catch (ex) { eErr = String(ex && ex.message || ex); }
+      var ok = !eErr && eBad === 0 && spotBad.length === 0 && oc === 'found' && got === lastKey && confirmOk;
+      line('engine', ok, 'batches of ' + B + ': ' + eTotal.toLocaleString('en-US') + ' keys across bursts at both ends of the range, ' + spots.length + ' hidden keys, and a full run that finds the stretch\'s last key',
+           eErr ? eErr : eBad ? eBad + ' keys disagree' : spotBad.length ? 'hidden keys missed at ' + spotBad.join(', ') : got !== lastKey ? 'the run did not find the last key (' + oc + ')' : !confirmOk ? 'the safety check on matches is wrong' : 'all correct, and the match was confirmed by the reference before being reported');
+      if (ok) passed.push(B);
+    }
+    if (!passed.length) { line('control', false, 'not run, because no batch size passed', ''); finish(); return; }
+
+    // ---- stop, resume, speed setting ----
+    var cB = passed.indexOf(256) >= 0 ? 256 : passed[passed.length - 1], cThreads = 16384;
+    var ce = await NoLuckEngine.create({ batch: cB, threads: cThreads, device: device, module: module });
+    var cStart = S.RANGE_START + rnd(60);
+    await ce.load(cStart, 1 << 24); ce.setTarget(new Uint8Array(20));
+    ce.run({}); await new Promise(function (r) { setTimeout(r, 1500); });
+    var ts = performance.now(); await ce.stop(); var idleMs = performance.now() - ts;
+    var burstMs = ce.lastBurstSeconds() * 1000;      // the burst that Stop waited for
+    line('control', idleMs <= burstMs * 1.5 + 50, 'Stop takes effect by the end of the burst in progress',
+         Math.round(idleMs) + ' ms from pressing to the card being idle (one burst here takes about ' + Math.round(burstMs) + ' ms)');
+    var d1 = ce.keysDone();
+    await new Promise(function (r) { setTimeout(r, 600); });
+    line('control', ce.keysDone() === d1 && !ce.isRunning(), 'once stopped, it stays stopped', ce.keysDone() === d1 ? 'no keys done while stopped' : 'it kept going');
+    var per1 = d1 / BigInt(cThreads), where = true;
+    for (var tt of [0, 8191, cThreads - 1]) if (await ce.storedKey(tt) !== cStart + BigInt(tt) * BigInt(1 << 24) + per1) where = false;
+    line('control', where, 'every thread is waiting on exactly the next key it has not checked', d1.toLocaleString('en-US') + ' keys done before stopping');
+    ce.run({}); await new Promise(function (r) { setTimeout(r, 800); }); await ce.stop();
+    var cont = ce.keysDone() > d1 && await ce.storedKey(0) === cStart + ce.keysDone() / BigInt(cThreads);
+    line('control', cont, 'resume carries on from there, nothing skipped or repeated', (ce.keysDone() - d1).toLocaleString('en-US') + ' more keys after resuming');
+    ce.setDuty(0.5); var bs0 = ce.busySeconds(), w0 = performance.now();
+    ce.run({}); await new Promise(function (r) { setTimeout(r, 2000); }); await ce.stop();
+    var frac = (ce.busySeconds() - bs0) / ((performance.now() - w0) / 1000);
+    line('control', frac > 0.3 && frac < 0.65, 'at the half-speed setting the card is left free about half the time', 'busy ' + Math.round(frac * 100) + '% of the time');
+    ce.destroy();
+
+    // ---- speed: each passing batch size, set up once, then left running for a few seconds ----
+    async function steady(B5, th) {
+      var se = await NoLuckEngine.create({ batch: B5, threads: th, device: device, module: module });
+      await se.load(S.RANGE_START + rnd(60), 1 << 24); se.setTarget(new Uint8Array(20));
+      var err5 = '', t5 = performance.now();
+      se.run({ onError: function (m) { err5 = m; } }); await new Promise(function (r) { setTimeout(r, 2500); }); await se.stop();
+      var secs5 = (performance.now() - t5) / 1000, k5 = se.keysDone(); se.destroy();
+      return err5 ? { err: err5 } : { rate: Number(k5) / secs5 };
+    }
+    var best = { rate: 0 };
+    var TH0 = 16384;
+    for (var B6 of passed) {
+      var s6 = await steady(B6, TH0);
+      if (s6.err) { line('speed', false, 'batches of ' + B6 + ': ' + s6.err, ''); continue; }
+      line('speed', null, 'batches of ' + B6 + ', ' + TH0.toLocaleString('en-US') + ' threads', Math.round(s6.rate).toLocaleString('en-US') + ' keys a second');
+      if (s6.rate > best.rate) best = { rate: s6.rate, B: B6, th: TH0 };
+    }
+    if (best.B) for (var th7 of [32768, 65536]) {
+      var s7 = await steady(best.B, th7);
+      if (s7.err) { line('speed', false, 'batches of ' + best.B + ', ' + th7.toLocaleString('en-US') + ' threads: ' + s7.err, ''); continue; }
+      line('speed', null, 'batches of ' + best.B + ', ' + th7.toLocaleString('en-US') + ' threads', Math.round(s7.rate).toLocaleString('en-US') + ' keys a second');
+      if (s7.rate > best.rate) best = { rate: s7.rate, B: best.B, th: th7 };
+    }
+    var rate = best.rate;
+    if (!rate) { line('speed', false, 'no version could be timed', ''); finish(); return; }
+    line('speed', null, 'best on this card', 'batches of ' + best.B + ' with ' + best.th.toLocaleString('en-US') + ' threads: ' + Math.round(rate).toLocaleString('en-US') + ' keys a second');
+    var cpu = 0; try { var c0 = performance.now(); S.scan(S.RANGE_START, 2000n, new Uint8Array(20)); cpu = 2000 / ((performance.now() - c0) / 1000); } catch (e) {}
+    if (cpu) line('speed', null, 'the same machine without the graphics card', Math.round(cpu).toLocaleString('en-US') + ' keys a second, so the engine is ' + Math.round(rate / cpu).toLocaleString('en-US') + ' times faster');
+    line('speed', null, 'the whole of puzzle 71\'s range at this speed, on this machine alone', (Math.pow(2, 70) / rate / 3.156e7).toExponential(2) + ' years');
+  } catch (e) {
+    line('card', false, 'the test stopped with an error', String(e && e.message || e));
+  }
+  finish();
+})();
+</script>
+</body>
+</html>

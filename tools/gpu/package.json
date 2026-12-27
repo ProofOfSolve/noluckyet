@@ -1,0 +1,10 @@
+{
+  "name": "noluckyet-gpu-tests",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "^1.8.2",
+    "@noble/secp256k1": "^2.3.0",
+    "webgpu": "^0.6.2"
+  }
+}

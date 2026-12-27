@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Luck Yet — a free, public sweep of Bitcoin Puzzle #71</title>
+<meta name="description" content="Lend your graphics card to the search for the 7.1 BTC Bitcoin Puzzle #71 key. Free, no sign-up, every swept piece written on a public register, and ground other searches have cleared is skipped.">
+<link rel="manifest" href="manifest.json">
+<link rel="canonical" href="https://noluckyet.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="No Luck Yet">
+<meta property="og:title" content="No Luck Yet — a free, public sweep of Bitcoin Puzzle #71">
+<meta property="og:description" content="Lend your graphics card to the search for the 7.1 BTC Bitcoin Puzzle #71 key. Free, no sign-up, every swept piece written on a public register, and ground other searches have cleared is skipped.">
+<meta property="og:url" content="https://noluckyet.com/">
+<meta property="og:image" content="https://noluckyet.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="No Luck Yet — a free, public sweep of Bitcoin Puzzle #71">
+<meta name="twitter:description" content="Lend your graphics card to the search for the 7.1 BTC Bitcoin Puzzle #71 key. Free, no sign-up, every swept piece written on a public register, and ground other searches have cleared is skipped.">
+<meta name="twitter:image" content="https://noluckyet.com/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1b3cf5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=4e405922">
+</head>
+<body>
+
+<header class="site">
+  <a href="#top" class="anton mark">No Luck Yet</a>
+  <nav aria-label="Main">
+    <a href="register.html">The register</a>
+    <a href="sweep.html">Start sweeping</a>
+    <a href="#now">Sweeping now</a>
+    <a href="#watch">What we watch</a>
+    <a href="#odds">The odds</a>
+    <a href="#questions">Questions</a>
+  </nav>
+</header>
+
+<section id="top" style="padding:36px var(--pad) 0">
+  <h1 class="anton hero">Bitcoin<br>puzzle <span class="stamp">N<sup>o</sup> 71</span></h1>
+
+  <div class="hero-row">
+    <p>A wallet holding <strong>7.1 bitcoin</strong> has been waiting since 2015 for someone to find its key. That key is one number among a sextillion, and the only way to find it is for a great many people to try a great many numbers. Everyone is welcome. Every piece ruled out gets written down in public so that nobody ever checks it twice. That register is the point of the site.</p>
+
+    <div class="panel">
+      <div class="stack" style="gap:14px">
+        <p style="margin:0">Free, and no sign-up. Your graphics card takes a piece of the range nobody has swept, proves it really did the work, and the result goes on the register under whatever name you choose.</p>
+        <a href="sweep.html" class="btn" style="font-size:21px;min-height:54px">Start sweeping</a>
+        <div class="note">Works best in Chrome or Edge on a computer. Stop it at any moment, or turn it down so your machine stays usable.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="on" style="margin-top:44px;padding:32px var(--pad)">
+  <div class="figs">
+    <div class="fig"><div class="anton n">67,108,864</div><div>blocks in the range</div></div>
+    <div class="fig"><div class="anton n" data-stat="pieces">…</div><div>pieces swept here so far</div></div>
+    <div class="fig"><div class="anton n" data-stat="outside">…</div><div>cleared by other searches that publish</div></div>
+    <div class="fig"><div class="anton n" data-stat="outsidepct">…</div><div>of the range cleared on public lists</div></div>
+    <a href="register.html" class="anton btn-sm">See the register</a>
+  </div>
+</section>
+
+<section id="now" class="band" style="padding-bottom:10px">
+  <div style="display:flex;flex-wrap:wrap;gap:14px 56px;align-items:flex-end;justify-content:space-between;margin-bottom:22px">
+    <h2 class="anton big">Sweeping now</h2>
+    <div style="text-align:right">
+      <div class="anton" style="font-size:clamp(30px,3.6vw,46px);line-height:1;color:var(--blue)" data-stat="totalrate">…</div>
+      <div>keys a second, everyone together</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th scope="col" style="width:34%">Sweeper</th>
+        <th scope="col" style="width:16%">Machines</th>
+        <th scope="col" style="width:25%">Speed</th>
+        <th scope="col" style="width:25%">Swept so far</th>
+      </tr></thead>
+      <tbody id="now-rows"><tr><td colspan="4">Reading who is sweeping…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note" style="margin:12px 0 0;max-width:780px;text-wrap:pretty">Everyone who has checked in within the last five minutes. Speed is measured from the last piece each machine proved, not reported by it, so a machine that has just started shows its speed once its first piece is done.</p>
+</section>
+
+<section id="watch" class="band">
+  <div style="display:flex;flex-wrap:wrap;gap:18px 56px;align-items:flex-end;justify-content:space-between;margin-bottom:26px">
+    <h2 class="anton big" style="max-width:640px">We read the other searches every hour</h2>
+    <p style="margin:0;flex:1 1 320px;max-width:440px;text-wrap:pretty">Where another search publishes the ground it has covered, we pull it in and cross it off, so nobody here is sent over it again. Only one publishes a full list so far.</p>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th scope="col" style="width:20%">Source</th>
+        <th scope="col" style="width:28%">What it publishes</th>
+        <th scope="col" style="width:22%">Can we skip it?</th>
+        <th scope="col" style="width:30%">Last checked</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">p71.site</th><td>Every block it has cleared, start to end, in an open list</td><td class="yes">Yes. <span data-stat="outside">…</span> blocks skipped</td><td data-stat="lastread">…</td></tr>
+        <tr><th scope="row">btcpuzzle.info</th><td>How much it has covered, but not where. Its list of ranges is private</td><td class="no">No, and it is the biggest</td><td>Nothing to read</td></tr>
+        <tr><th scope="row">BumbleBeam</th><td>Totals and its last few pieces, not a full list</td><td class="no">No</td><td>Nothing to read</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="odds" class="band rule-top">
+  <div class="cols-2">
+    <div class="stack" style="gap:22px">
+      <h2 class="anton big">You will almost certainly find nothing</h2>
+      <p style="margin:0;max-width:520px;text-wrap:pretty">There are 1,180,591,620,717,411,303,424 keys it could be. Set your machine and your hours, and see exactly where that leaves you.</p>
+      <div style="max-width:500px">
+        <label for="card">Your graphics card</label>
+        <select id="card" class="f">
+          <option value="20">Laptop, about 20 million keys a second</option>
+          <option value="60">Mid-range, about 60 million keys a second</option>
+          <option value="100" selected>Fast gaming card, about 100 million keys a second</option>
+        </select>
+      </div>
+      <div style="max-width:500px">
+        <label for="hours">Hours you leave it running: <span id="hoursOut">24</span></label>
+        <input id="hours" type="range" min="1" max="720" step="1" value="24">
+      </div>
+    </div>
+    <div class="on" style="padding:34px;display:flex;flex-direction:column;gap:26px;justify-content:center">
+      <div aria-live="polite">
+        <div>Your chance of being the one</div>
+        <div class="anton" id="oddsOut" style="font-size:clamp(40px,5.4vw,70px);line-height:.95">1 in 137 million</div>
+        <div style="margin-top:8px" id="ticketsOut"></div>
+      </div>
+      <div style="border-top:2px solid rgba(255,255,255,.45);padding-top:22px">
+        <div style="font-weight:600;margin-bottom:10px">How long to sweep the whole range</div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px">
+          <span>One fast card</span><strong>374,000 years</strong>
+          <span>A thousand machines</span><strong>3,700 years</strong>
+          <span>A million fast cards</span><strong>4.5 months</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band rule-top">
+  <h2 class="anton big" style="margin-bottom:34px">How it works</h2>
+  <div class="cols">
+    <div><h3 class="anton sub">You get a piece</h3><p style="margin:0;text-wrap:pretty">The range is cut into blocks, and each block into 256 pieces. Your machine gets a piece nobody here or on any list we read has swept, and keeps it until it finishes or gives it back.</p></div>
+    <div><h3 class="anton sub">It sits in your dock</h3><p style="margin:0;text-wrap:pretty">Install the page as an app and it runs in its own window, with no browser window open, the same as any other program on your machine.</p></div>
+    <div><h3 class="anton sub">The result gets written down</h3><p style="margin:0;text-wrap:pretty">Empty or not, every piece you sweep goes on the public register under your name, and anyone at all can download the whole list.</p></div>
+  </div>
+  <div style="margin-top:46px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-bottom:12px">
+      <h3 class="anton" style="margin:0;font-size:27px;color:var(--blue)">If the key turns up</h3>
+      <span>7.1 bitcoin, split like this</span>
+    </div>
+    <div class="split" aria-hidden="true"><i class="m"></i><i class="s"></i></div>
+    <div style="display:flex;justify-content:space-between;gap:20px;margin-top:12px;line-height:1.25">
+      <div><div class="anton" style="font-size:34px;color:var(--blue)">6.1 bitcoin</div><div>to whoever&rsquo;s machine finds it</div></div>
+      <div style="text-align:right"><div class="anton" style="font-size:34px;color:var(--deep-orange)">1 bitcoin</div><div>to keep the register running</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="questions" class="band rule-top">
+  <h2 class="anton big" style="margin-bottom:32px">Fair questions</h2>
+  <div class="cols-2">
+    <div><h3 style="margin:0 0 6px;font-size:19px;font-weight:600">Is this someone's bitcoin you are taking?</h3><p style="margin:0;text-wrap:pretty">No. Puzzle 71 is one of a set of wallets funded in 2015 and published on purpose as a challenge. An ordinary wallet is out of reach of this method, because its key is not hidden in a small range.</p></div>
+    <div><h3 style="margin:0 0 6px;font-size:19px;font-weight:600">Why bother not repeating ground?</h3><p style="margin:0;text-wrap:pretty">Searches that hand out ranges at random cover the same places again and again. Sweeping the lot that way takes roughly twice the work, and nothing is learned when a machine stops. That is the thing this site is built to do differently.</p></div>
+    <div><h3 style="margin:0 0 6px;font-size:19px;font-weight:600">How do I know you would really pay?</h3><p style="margin:0;text-wrap:pretty">You do not have to trust us with it. The payment is built and signed on your own computer, to your own address, the moment the key turns up. It goes privately to a mining company rather than the open network, so nobody can snatch it on the way. The code that does it runs in your own browser, where anyone can read it.</p></div>
+    <div><h3 style="margin:0 0 6px;font-size:19px;font-weight:600">Can my phone or my bitcoin miner help?</h3><p style="margin:0;text-wrap:pretty">A phone will, slowly. A bitcoin miner will not: it does one kind of arithmetic extremely fast, and this needs a different kind.</p></div>
+  </div>
+</section>
+
+<footer class="on" style="padding:44px var(--pad)">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 44px">
+    <p style="margin:0;max-width:560px;font-size:18px;text-wrap:pretty">Would you rather use your head than your graphics card? Our other site, <a href="https://proofofsolve.com">ProofOfSolve</a>, has bitcoin puzzles you solve yourself.</p>
+    <a href="register.html" class="anton btn-sm" style="font-size:25px;min-height:58px;padding:0 28px">See the register</a>
+  </div>
+</footer>
+
+<script src="app.js?v=930ebbd0"></script>
+</body>
+</html>

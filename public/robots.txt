@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /rehearse
+Disallow: /gpu-test
+Disallow: /api/
+
+Sitemap: https://noluckyet.com/sitemap.xml

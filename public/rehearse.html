@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payout rehearsal — No Luck Yet</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=4e405922">
+<style>
+  .keybox{font-family:'IBM Plex Mono',monospace;font-size:14px;overflow-wrap:anywhere;background:#fff;border:3px solid var(--ink);padding:10px 12px}
+  .copy{font:inherit;font-weight:600;font-size:15px;min-height:40px;padding:0 14px;border:3px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+  .step{border-top:1px solid var(--rule);padding:12px 0}
+  .testing{background:var(--ink);color:#fff;padding:8px var(--pad);font-weight:600}
+</style>
+</head>
+<body>
+<div class="testing" role="note">Test page. It only works with a test wallet, and only while the relay has been told to expect that wallet.</div>
+<header class="site"><a href="index.html" class="anton mark">No Luck Yet</a></header>
+
+<section style="padding:36px var(--pad) 0;max-width:820px">
+  <h1 class="anton" style="margin:0;font-size:clamp(40px,6vw,72px);line-height:.9;color:var(--blue)">Payout rehearsal</h1>
+  <p style="font-size:19px;text-wrap:pretty">This runs the real payout code, the one a finder's page runs, on a test wallet holding a few dollars. It builds and signs the payout here, sends it privately to MARA through our relay, and waits until it is mined. Both payments go to addresses of yours, so the only cost is the miner's fee.</p>
+</section>
+
+<main class="band" style="padding-top:10px;max-width:820px">
+  <div class="step">
+    <h2 class="anton" style="font-size:28px;color:var(--blue);margin:0 0 8px">1. The test wallet</h2>
+    <div id="w-none"><button type="button" class="btn-sm" id="b-make">Make a test wallet</button>
+      <p class="note">Made in this browser and kept here. Nothing about it is sent anywhere.</p></div>
+    <div id="w-have" class="hide stack" style="gap:10px">
+      <div><label>Send a few dollars of bitcoin to this address</label><div class="keybox" id="w-addr"></div><button type="button" class="copy" data-copy="w-addr" style="margin-top:6px">Copy</button></div>
+      <div><label>Its key (write it down, in case this browser forgets it)</label><div class="keybox" id="w-key"></div></div>
+      <div><label>What the relay must be told to expect (REHEARSAL_H160)</label><div class="keybox" id="w-h160"></div></div>
+      <div><label>What it holds</label><div id="w-bal">checking…</div><button type="button" class="copy" id="b-bal" style="margin-top:6px">Check again</button></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2 class="anton" style="font-size:28px;color:var(--blue);margin:0 0 8px">2. Where it goes</h2>
+    <div class="stack" style="gap:12px">
+      <div><label for="site">The site's share goes to</label><input id="site" class="f mono" value="bc1qvmet27fvwrpeafzd85zz7e4gzj0u6yp9n826m0"></div>
+      <div><label for="sats">The site's share, in satoshis</label><input id="sats" class="f mono" value="5000" inputmode="numeric"></div>
+      <div><label for="finder">The rest goes to (another address of yours, standing in for a finder)</label><input id="finder" class="f mono" placeholder="bc1q…"></div>
+      <div class="err hide" id="err" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2 class="anton" style="font-size:28px;color:var(--blue);margin:0 0 8px">3. Pay it out</h2>
+    <button type="button" class="btn" id="b-go" style="max-width:420px">Pay it out</button>
+    <div style="margin-top:14px;font-weight:600;font-size:19px" id="p-step"></div>
+    <div class="note" id="p-detail" style="margin-top:6px"></div>
+    <div class="hide" id="p-txbox" style="margin-top:12px"><label>The signed payout</label><div class="keybox" id="p-tx" style="max-height:120px;overflow:auto;font-size:12px"></div><button type="button" class="copy" data-copy="p-tx" style="margin-top:6px">Copy</button></div>
+    <div class="hide" id="p-manual" style="margin-top:12px"><p style="margin:0">The relay could not be reached. Copy the signed payout, paste it at <a href="https://slipstream.mara.com" target="_blank" rel="noopener">slipstream.mara.com</a> and press Activate Slipstream.</p><p class="note" id="p-why"></p></div>
+  </div>
+</main>
+
+<script src="lib/address.js?v=e5b279ec"></script>
+<script src="lib/payout.js?v=545913d8"></script>
+<script src="lib/payout-flow.js?v=aab844a3"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var P = window.NoLuckPayout, A = window.BtcAddress;
+  var PRE = 'nly.rehearsal.';
+  var store = { get: function (k) { try { return localStorage.getItem(PRE + k); } catch (e) { return null; } },
+                set: function (k, v) { try { localStorage.setItem(PRE + k, v); } catch (e) {} } };
+  var hexOf = function (u8) { return Array.from(u8, function (b) { return b.toString(16).padStart(2, '0'); }).join(''); };
+  document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { navigator.clipboard.writeText($(b.getAttribute('data-copy')).textContent).then(function () { b.textContent = 'Copied'; }); }); });
+
+  var key = store.get('key'), wallet = null;
+  function showWallet() {
+    wallet = P.walletOf(key);
+    $('w-addr').textContent = wallet.address; $('w-key').textContent = key; $('w-h160').textContent = wallet.h160;
+    $('w-none').classList.add('hide'); $('w-have').classList.remove('hide');
+    balance();
+  }
+  async function balance() {
+    $('w-bal').textContent = 'checking…';
+    try {
+      var r = await fetch('/api/payout/wallet?address=' + wallet.address); var j = await r.json();
+      if (!j.ok) throw new Error();
+      var conf = j.utxos.filter(function (u) { return u.status && u.status.confirmed; }).reduce(function (s, u) { return s + u.value; }, 0);
+      var all = j.utxos.reduce(function (s, u) { return s + u.value; }, 0);
+      $('w-bal').textContent = conf.toLocaleString('en-US') + ' satoshis confirmed' + (all > conf ? ', ' + (all - conf).toLocaleString('en-US') + ' still waiting to confirm' : '');
+    } catch (e) { $('w-bal').textContent = 'could not check right now'; }
+  }
+  $('b-make').addEventListener('click', function () { key = hexOf(crypto.getRandomValues(new Uint8Array(32))); store.set('key', key); showWallet(); });
+  $('b-bal').addEventListener('click', balance);
+  if (key) showWallet();
+  $('finder').value = store.get('finder') || '';
+
+  $('b-go').addEventListener('click', function () {
+    var err = $('err'); err.classList.add('hide');
+    var site = $('site').value.trim(), finder = $('finder').value.trim(), sats = Number($('sats').value);
+    var bad = !key ? 'Make the test wallet first.' : !A.check(site).ok ? 'The site address will not work: ' + A.check(site).reason :
+              !A.check(finder).ok ? 'The finder address will not work: ' + A.check(finder).reason : !(sats >= 546 && Number.isInteger(sats)) ? 'The site share must be a whole number of satoshis, at least 546.' : '';
+    if (bad) { err.textContent = bad; err.classList.remove('hide'); return; }
+    store.set('finder', finder);
+    $('b-go').disabled = true;
+    window.NoLuckPayoutFlow.run({
+      keyHex: key, finderAddress: finder, store: store,
+      rehearsal: { walletAddress: wallet.address, walletH160: wallet.h160, siteAddress: site, siteSats: sats, minFinderSats: 546 },
+      on: {
+        step: function (t) { $('p-step').textContent = t; },
+        built: function (tx) {
+          $('p-tx').textContent = tx.hex; $('p-txbox').classList.remove('hide');
+          $('p-detail').textContent = 'Built and signed here, checked line by line (' + tx.checks + ' checks). ' + tx.outputs.map(function (o) { return (o.who === 'finder' ? 'Finder' : 'Site') + ': ' + Number(o.sats).toLocaleString('en-US') + ' sats to ' + o.to; }).join('. ') + '. Fee: ' + Number(tx.fee).toLocaleString('en-US') + ' sats. Transaction ' + tx.txid;
+        },
+        sent: function (tx) { $('p-step').textContent = 'Sent privately to MARA. Waiting for it to be mined.'; },
+        manual: function (tx, why) { $('p-manual').classList.remove('hide'); $('p-why').textContent = 'The relay said: ' + why; },
+        waiting: function () {},
+        mined: function (tx) { $('p-step').textContent = 'Mined in block ' + Number(tx.minedIn).toLocaleString('en-US') + '. The rehearsal worked.'; }
+      }
+    }).catch(function (e) { $('p-step').textContent = 'Stopped: ' + (e && e.message || e); $('b-go').disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

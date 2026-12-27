@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the maths work? — No Luck Yet</title>
+<meta name="description" content="The arithmetic behind No Luck Yet, checked in your own browser against Bitcoin puzzles solved years ago.">
+<link rel="canonical" href="https://noluckyet.com/check">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="No Luck Yet">
+<meta property="og:title" content="See the maths checked — No Luck Yet">
+<meta property="og:description" content="The arithmetic behind No Luck Yet, checked in your own browser against Bitcoin puzzles solved years ago.">
+<meta property="og:url" content="https://noluckyet.com/check">
+<meta property="og:image" content="https://noluckyet.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="See the maths checked — No Luck Yet">
+<meta name="twitter:description" content="The arithmetic behind No Luck Yet, checked in your own browser against Bitcoin puzzles solved years ago.">
+<meta name="twitter:image" content="https://noluckyet.com/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=4e405922">
+<style>
+  .res{border-bottom:1px solid var(--rule);padding:12px 0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+  .res .tick{font-weight:600;min-width:96px}
+  .pass{color:var(--blue)}
+  .fail{color:#b00020}
+  .res code{font-family:'IBM Plex Mono',monospace;font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <a href="index.html" class="anton mark">No Luck Yet</a>
+  <nav aria-label="Main"><a href="index.html">The sweep</a><a href="register.html">The register</a></nav>
+</header>
+
+<section style="padding:36px var(--pad) 0">
+  <h1 class="anton" style="margin:0;font-size:clamp(40px,6vw,76px);line-height:.9;color:var(--blue)">Does the maths work?</h1>
+  <p style="max-width:720px;font-size:19px;text-wrap:pretty">This page is for us, not for visitors. It checks the arithmetic the whole site rests on, in your own browser, every time you open it. If any line below says <strong>failed</strong>, nothing else matters until it is fixed.</p>
+</section>
+
+<main class="band" style="padding-top:20px">
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:0 0 6px">The target</h2>
+  <div id="target"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Keys that are already public</h2>
+  <p style="margin:0 0 6px;max-width:720px">Puzzles 1 to 70 were solved years ago and their keys are public. If our code turns those keys into the right addresses, it will turn the right key for 71 into the right address too.</p>
+  <div id="known"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Address checking</h2>
+  <p style="margin:0 0 6px;max-width:720px">Every payout address gets a full checksum test before anyone starts sweeping, so a typed mistake cannot send 6.1 bitcoin into nowhere.</p>
+  <div id="addrs"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">Can it actually find a key?</h2>
+  <p style="margin:0 0 6px;max-width:720px">We hide a key we already know inside puzzle 71's real range, then sweep a small slice around it exactly the way a visitor's machine would.</p>
+  <div id="find"></div>
+
+  <h2 class="anton" style="font-size:30px;color:var(--blue);margin:34px 0 6px">How fast, honestly</h2>
+  <div id="speed"></div>
+  <p style="margin:14px 0 0;max-width:760px;text-wrap:pretty">That is plain javascript on one core, and it is hopelessly slow — which is the whole reason the real sweeping has to run on the graphics card. This page exists to be <em>right</em>, not fast. The graphics card version has to agree with it, key for key, before it is allowed near the site.</p>
+</main>
+
+<script src="lib/sweep-core.js?v=8d02be62"></script>
+<script src="lib/address.js?v=e5b279ec"></script>
+<script>
+(function () {
+  var S = window.Sweep;
+  function line(host, ok, label, detail) {
+    var d = document.createElement('div');
+    d.className = 'res';
+    d.innerHTML = '<span class="tick ' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'passed' : 'FAILED') + '</span>' +
+                  '<span>' + label + '</span>' + (detail ? '<code>' + detail + '</code>' : '');
+    document.getElementById(host).appendChild(d);
+  }
+  // The target
+  try {
+    var h = S.addressToHash160(S.TARGET_ADDRESS);
+    line('target', true, 'the address decodes and its checksum is good', S.TARGET_ADDRESS);
+    line('target', S.hex(h) === 'f6f5431d25bbf7b12e8add9af5e3475c44a0a5b8',
+         'the number we are hunting for', S.hex(h));
+    line('target', true, 'the range of keys it could be in',
+         '0x' + S.RANGE_START.toString(16) + ' … 0x' + S.RANGE_END.toString(16));
+  } catch (e) { line('target', false, 'could not read the target address: ' + e.message, ''); }
+
+  // Known solved puzzles
+  var KNOWN = [[1n, '1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH'], [3n, '1CUNEBjYrCn2y1SdiUMohaKUi4wpP326Lb'],
+               [7n, '19ZewH8Kk1PDbSNdJ97FP4EiCjTRaZMZQA'], [8n, '1EhqbyUMvvs7BfL8goY6qcPbD6YKfPqb7e'],
+               [21n, '1E6NuFjCi27W5zoXg8TRdcSRq84zJeBW3k']];
+  KNOWN.forEach(function (p) {
+    try {
+      var ok = S.hex(S.keyToHash160(p[0])) === S.hex(S.addressToHash160(p[1]));
+      line('known', ok, 'key ' + p[0] + ' gives the right address', p[1]);
+    } catch (e) { line('known', false, 'key ' + p[0] + ': ' + e.message, ''); }
+  });
+
+  // Address checking: every standard kind, and the traps
+  var A = window.BtcAddress;
+  [[S.TARGET_ADDRESS, true, 'an old-style address starting with 1 is accepted'],
+   ['1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXV', false, 'one wrong letter in it is caught'],
+   ['3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', true, 'an address starting with 3 is accepted'],
+   ['bc1qvmet27fvwrpeafzd85zz7e4gzj0u6yp9n826m0', true, 'a modern bc1q address is accepted'],
+   ['bc1qvmet27fvwrpeafzd85zz7e4gzj0u6yp9n826m1', false, 'one wrong letter in it is caught'],
+   ['BC1QVMET27FVWRPEAFZD85ZZ7E4GZJ0U6YP9N826M0', true, 'the same address in capitals is accepted, as the rules allow'],
+   ['bc1QVMET27FVWRPEAFZD85ZZ7E4GZJ0U6YP9N826M0', false, 'mixed capitals are refused, as the rules require'],
+   ['bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0', true, 'a newest-kind bc1p address is accepted'],
+   ['bc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzs2jkusy', false, 'a bc1p address nobody could ever spend from is refused'],
+   ['bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs', false, 'a kind of address not in use yet is refused'],
+   ['tb1qqurswpc8qurswpc8qurswpc8qurswpc800zzll', false, 'a test-network address is refused'],
+   ['hello', false, 'nonsense is refused'],
+   ['', false, 'an empty box is refused']].forEach(function (t) {
+    var r;
+    try { r = A.check(t[0]); } catch (e) { r = { ok: false, reason: 'error: ' + e.message }; }
+    line('addrs', r.ok === t[1], t[2], (t[0] || '(nothing typed)') + (r.ok ? '' : ' (' + r.reason + ')'));
+  });
+
+  // Find a planted key
+  try {
+    var secret = S.RANGE_START + 987654n;
+    var planted = S.keyToHash160(secret);
+    var t0 = performance.now();
+    var found = S.scan(secret - 2500n, 5000n, planted);
+    var dt = (performance.now() - t0) / 1000;
+    line('find', found === secret, 'the hidden key was found where we put it',
+         found ? '0x' + found.toString(16) : 'not found');
+    line('find', true, 'keys checked to get there', '5,000');
+    var rate = Math.round(5000 / dt);
+    line('speed', true, 'this browser, one core', rate.toLocaleString('en-US') + ' keys a second');
+    var years = Math.pow(2, 70) / rate / 3.156e7;
+    line('speed', true, 'the whole range at that rate', years.toExponential(2) + ' years');
+  } catch (e) { line('find', false, 'the search blew up: ' + e.message, ''); }
+})();
+</script>
+</body>
+</html>
