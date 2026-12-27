@@ -143,7 +143,14 @@
       var m = ev.data || {}, d = m.data || {};
       if (m.type === 'ready') { show('idle'); return; }
       if (m.type === 'save') { if (d) store.set('nly.piece', JSON.stringify(d)); else store.del('nly.piece'); return; }
-      if (m.type === 'found') { showFound(d.key); worker.terminate(); return; }
+      if (m.type === 'found') {
+        // Tell the site a find happened: which piece and who, never the key. It only raises an alert.
+        try {
+          fetch('/api/found', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ player: store.get('nly.player'), piece: lastPiece }) }).catch(function () {});
+        } catch (e) {}
+        showFound(d.key); worker.terminate(); return;
+      }
       if (m.type === 'tuned') return;
       if (m.type === 'note') { $('r-piece').textContent = d.text; return; }
       if (m.type === 'counted') {

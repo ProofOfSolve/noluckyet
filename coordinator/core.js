@@ -8,6 +8,7 @@
 
 import { keyToHash160Hex } from './crypto.js';
 import { handlePayout } from './relay.js';
+import { alertLater, PUZZLE_ADDRESS, utc } from './alerts.js';
 
 export const R0 = 1n << 70n;                 // puzzle 71's range starts here ...
 export const STRETCH_BITS = 44n;             // p71.site's stretches: 2^44 keys
@@ -473,11 +474,37 @@ export async function map(env, ctx, url) {
   return json(out);
 }
 
+// ---------------------------------------------------------------- a machine reports a find
+// The sweep page calls this the moment its graphics card finds the puzzle key and the page has
+// checked it a second way. It sends no key, only which piece, so this cannot be verified here:
+// it is an early warning, and the alert says so. It must come from the player the piece was lent
+// to, and each player can raise it at most once every 30 minutes.
+export const FOUND_ALERT_EVERY_MS = 30 * 60 * 1000;
+export async function reportFound(env, ctx, input) {
+  const db = env.DB, now = Date.now();
+  const player = String(input.player || ''), piece = Number(input.piece);
+  if (!/^[0-9a-f]{32}$/.test(player) || !Number.isSafeInteger(piece) || piece < 0) return fail(400, 'bad request');
+  const row = await db.prepare('SELECT p.id, p.stretch, pl.name, pl.banned FROM pieces p JOIN players pl ON pl.id = p.player WHERE p.id = ? AND p.player = ?').bind(piece, player).first();
+  if (!row || row.banned) return fail(403, 'that piece is not yours');
+  const k = 'found_alert_' + player;
+  const last = Number(await metaGet(db, k) || 0);
+  if (now - last < FOUND_ALERT_EVERY_MS) return json({ ok: true, alerted: false, note: 'already reported' });
+  await metaSet(db, k, now).run();
+  alertLater(env, ctx,
+    'No Luck Yet: a machine reports FINDING the puzzle 71 key.\n\n' +
+    'Sweeper: ' + String(row.name).slice(0, 40) + '\n' +
+    'Piece ' + row.id.toLocaleString('en-US') + ', block ' + row.stretch.toLocaleString('en-US') + '\n' +
+    'Reported: ' + utc(now) + '\n\n' +
+    'Not verified yet. Its page now builds the payout and sends it privately to MARA; you will get a second alert when that passes through the relay. ' +
+    'The wallet: https://mempool.space/address/' + PUZZLE_ADDRESS);
+  return json({ ok: true, alerted: true });
+}
+
 export async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const route = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
   try {
-    if (route.startsWith('payout/')) { const r = await handlePayout(request, env, route, url); if (r) return r; }
+    if (route.startsWith('payout/')) { const r = await handlePayout(request, env, route, url, ctx); if (r) return r; }
     if (request.method === 'GET' && route === 'stats') return await stats(env, ctx);
     if (request.method === 'GET' && route === 'register') return await register(env, ctx, url);
     if (request.method === 'GET' && route === 'map') return await map(env, ctx, url);
@@ -487,6 +514,7 @@ export async function handle(request, env, ctx) {
       if (route === 'checkin') return await checkIn(env, ctx, input);
       if (route === 'handin') return await handIn(env, ctx, input);
       if (route === 'release') return await release(env, ctx, input);
+      if (route === 'found') return await reportFound(env, ctx, input);
     }
     return fail(404, 'no such thing');
   } catch (e) {

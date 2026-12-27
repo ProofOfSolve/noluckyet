@@ -9,6 +9,7 @@
 // It never changes a byte: the signatures would break if it did.
 
 import { h160Hex } from './crypto.js';
+import { alertLater, PUZZLE_ADDRESS, utc } from './alerts.js';
 
 export const PUZZLE_H160 = 'f6f5431d25bbf7b12e8add9af5e3475c44a0a5b8';
 const SLIPSTREAM = 'https://slipstream.mara.com';
@@ -61,7 +62,15 @@ async function passOn(url, init) {
   return { status: r.status, body };
 }
 
-export async function handlePayout(request, env, route, url) {
+// The transaction id, worked out from the bytes (double SHA-256, shown backwards, as Bitcoin does).
+export async function txidOf(txHex) {
+  const b = new Uint8Array(txHex.length / 2);
+  for (let i = 0; i < b.length; i++) b[i] = parseInt(txHex.substr(i * 2, 2), 16);
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await crypto.subtle.digest('SHA-256', b)));
+  return Array.from(h.reverse(), x => x.toString(16).padStart(2, '0')).join('');
+}
+
+export async function handlePayout(request, env, route, url, ctx) {
   const c = cfg(env);
   if (request.method === 'POST' && route === 'payout/send') {
     let input;
@@ -73,8 +82,18 @@ export async function handlePayout(request, env, route, url) {
     try {
       const r = await passOn(c.slipstream + '/api/transactions', {
         method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ tx_hex: input.tx_hex }) });
+      // Tell the owner: only the transaction id (never the transaction itself), and whether MARA took it.
+      const txid = await txidOf(String(input.tx_hex));
+      const which = who.every(h => h === PUZZLE_H160) ? 'the puzzle 71 payout' : 'a REHEARSAL payout (test wallet)';
+      const took = r.status >= 200 && r.status < 300;
+      alertLater(env, ctx, (took
+        ? 'No Luck Yet: ' + which + ' has passed through the relay and MARA Slipstream accepted it.\n\n'
+        : 'No Luck Yet: ' + which + ' reached the relay, but MARA Slipstream answered ' + r.status + '. The finder\'s page now shows them how to send it by hand.\n\n') +
+        'Transaction: ' + txid + '\n' + utc(Date.now()) + '\n\n' +
+        'It appears at https://mempool.space/tx/' + txid + ' once it is mined (private until then). The wallet: https://mempool.space/address/' + PUZZLE_ADDRESS);
       return json({ ok: r.status >= 200 && r.status < 300, slipstreamStatus: r.status, slipstream: r.body }, r.status >= 200 && r.status < 300 ? 200 : 502);
     } catch (e) {
+      alertLater(env, ctx, 'No Luck Yet: a puzzle 71 payout reached the relay, but the relay could not reach MARA Slipstream. The finder\'s page now shows them how to send it by hand. ' + utc(Date.now()));
       return json({ ok: false, error: 'could not reach Slipstream' }, 502);
     }
   }
