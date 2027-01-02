@@ -58,30 +58,49 @@
     function wait(ms) { return new Promise(function (r) { setT(r, ms); }); }
 
     // ---- fit the work to this card: how many threads so one batch per thread takes ~0.25 s
+    // Cards differ in how much room they give one routine, and the bigger batches need more of it.
+    // Try the sizes in order and keep the first this card accepts; `batch` is left set to it.
+    async function makeEngine(sizes, t, g) {
+      var refused = [];
+      for (var i = 0; i < sizes.length; i++) {
+        try {
+          var e = await E.create({ batch: sizes[i], threads: t, device: g.device, module: g.module });
+          batch = sizes[i];
+          return e;
+        } catch (err) { refused.push(String(err && err.message || err)); }
+      }
+      throw new Error(refused[refused.length - 1] || 'the card accepted no batch size');
+    }
+
     async function calibrate() {
       if (threads && batch) return;
       setState('tuning');
       var g = await gpu(false);
-      var trial = await E.create({ batch: 256, threads: 4096, device: g.device, module: g.module });
+      var rate;
+      var trial = await makeEngine([256, 128, 64], 4096, g);
       try {
-        await trial.load((1n << 70n) + 123456789n * 4096n, 256 * 4);
+        await trial.load((1n << 70n) + 123456789n * 4096n, batch * 4);
         trial.setTarget(new Uint8Array(20));
-        await trial.burst(256, false);                          // the first burst also warms up the card
-        var r = await trial.burst(512, false);
+        await trial.burst(batch, false);                        // the first burst also warms up the card
+        var r = await trial.burst(batch * 2, false);
         if (r.error) throw new Error(r.error);
-        var rate = 4096 * 512 / r.secs;
-        batch = rate > 50e6 ? 512 : 256;
-        var want = rate * BURST_TARGET / batch, t = 1024;
-        while (t * 2 <= want && t < 65536) t *= 2;
-        threads = t;
-        emit('tuned', { rate: rate, threads: threads, batch: batch });
+        rate = 4096 * batch * 2 / r.secs;
       } finally { trial.destroy(); }
+      if (rate > 50e6 && batch < 512) {                         // a fast card: use the bigger batch if it fits
+        try { (await makeEngine([512], 1024, g)).destroy(); } catch (e) {}
+      }
+      var want = rate * BURST_TARGET / batch, t = 1024;
+      while (t * 2 <= want && t < 65536) t *= 2;
+      threads = t;
+      emit('tuned', { rate: rate, threads: threads, batch: batch });
     }
 
     async function ensureEngine(fresh) {
       if (engine) return;
       var g = await gpu(!!fresh);
-      engine = await E.create({ batch: batch, threads: threads, device: g.device, module: g.module });
+      var sizes = [batch];
+      [256, 128, 64].forEach(function (b) { if (b < batch) sizes.push(b); });
+      engine = await makeEngine(sizes, threads, g);
       engine.setDuty(duty);
     }
 
@@ -242,7 +261,8 @@
       setDuty: function (d) { duty = d; if (engine) engine.setDuty(d); },
       state: function () { return state; },
       sessionKeys: function () { return session.keys; },
-      _engine: function () { return engine; }
+      _engine: function () { return engine; },
+      _tuning: function () { return { batch: batch, threads: threads }; }
     };
   }
 

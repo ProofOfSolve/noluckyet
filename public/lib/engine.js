@@ -26,6 +26,33 @@
 
   var BURST_SECONDS = 0.15;   // each burst aims for about this long, so Stop takes effect quickly
 
+  // The shader carries one sweep routine per batch size, and the bigger ones need a lot of room
+  // for their working values. Some cards allow less room than others and refuse the whole shader
+  // because of a routine we are not even using. So hand the card only the routine we asked for.
+  function trimSteps(code, keep) {
+    var lines = code.split('\n'), out = [], i = 0;
+    while (i < lines.length) {
+      var m = /^fn step(\d+)\(/.exec(lines[i]);
+      if (m && Number(m[1]) !== keep) {
+        var cut = out.length;                                  // drop its heading and comment too
+        while (cut > 0 && /^(@compute|@workgroup_size|\/\/|\s*$)/.test(out[cut - 1])) cut--;
+        out.length = cut;
+        while (i < lines.length && lines[i] !== '}') i++;
+        i++;
+        continue;
+      }
+      out.push(lines[i++]);
+    }
+    return out.join('\n');
+  }
+  var modules = new WeakMap();                                 // one shader per card per batch size
+  function shaderFor(device, batch) {
+    var byBatch = modules.get(device);
+    if (!byBatch) { byBatch = {}; modules.set(device, byBatch); }
+    if (!byBatch[batch]) byBatch[batch] = device.createShaderModule({ code: trimSteps(global.GPU_SHADER, batch) });
+    return byBatch[batch];
+  }
+
   async function create(opts) {
     opts = opts || {};
     var S = global.Sweep;

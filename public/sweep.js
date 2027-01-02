@@ -102,7 +102,7 @@
     var resume = null; try { resume = JSON.parse(store.get('nly.piece') || 'null'); } catch (e) {}
     if (MAP && resume && Number.isSafeInteger(resume.piece)) { MAP.setYou({ stretch: Math.floor(resume.piece / 256) + 1, piece: resume.piece, frac: 0 }); refreshMap(); }
 
-    var worker = new Worker('sweep-worker.js?v=2f8fcd7d');
+    var worker = new Worker('sweep-worker.js?v=79d5561c');
     worker.postMessage({ cmd: 'init', player: player, name: $('nick').value.trim(), resume: resume, duty: SPEEDS[speed].duty });
 
     function setSpeed(i) {

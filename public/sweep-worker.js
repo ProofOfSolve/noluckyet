@@ -1,6 +1,6 @@
 /* No Luck Yet — the sweep runs here, in a background worker, so a hidden or minimised window
  * cannot slow it down. The page only sends commands and shows what this reports. */
-importScripts('lib/sweep-core.js?v=8d02be62', 'lib/gpu-shader.js?v=c530d3bd', 'lib/engine.js?v=6a952b92', 'lib/sweeper.js?v=08ba8f94');
+importScripts('lib/sweep-core.js?v=8d02be62', 'lib/gpu-shader.js?v=c530d3bd', 'lib/engine.js?v=fd152963', 'lib/sweeper.js?v=59178794');
 
 // One connection to the graphics card, renewed if the card is lost (it usually is after sleep).
 var gpuState = null;
@@ -11,7 +11,8 @@ async function gpu(fresh) {
   var adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('the browser would not hand over the graphics card');
   var device = await adapter.requestDevice();
-  var st = { device: device, module: device.createShaderModule({ code: self.GPU_SHADER }), lost: false };
+  // No shader is built here: the engine builds one per batch size, carrying only the routine it uses.
+  var st = { device: device, lost: false };
   device.lost.then(function () { st.lost = true; });
   gpuState = st;
   return st;
